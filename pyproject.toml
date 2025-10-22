@@ -1,0 +1,140 @@
+[project]
+name = "tweet-classifier"
+version = "0.1.0"
+description = "Fine-tuned transformer model for coronavirus tweet sentiment classification"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Alexander Nestor-Bergmann"}
+]
+
+dependencies = [
+    "transformers>=4.30.0",
+    "torch>=2.0.0,<2.3.0",
+    "pandas>=2.0.0",
+    "scikit-learn>=1.3.0",
+    "wandb>=0.15.0",
+    "fastapi>=0.100.0",
+    "uvicorn>=0.23.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0",
+    "emoji>=2.8.0",
+    "numpy>=1.24.0,<2.0",
+    "jupyter>=1.0.0",
+    "matplotlib>=3.7.0",
+    "seaborn>=0.12.0",
+    "tqdm>=4.66.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "accelerate>=1.10.0",
+    "wordcloud>=1.9.4",
+    "nltk>=3.9.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.1.0",
+    "mypy>=1.5.0",
+    "httpx>=0.24.0",
+    "ipykernel>=6.25.0",
+    "black>=23.0.0",
+    "types-PyYAML>=6.0.0",
+    "types-tqdm>=4.66.0"
+]
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+select = [
+    "E",     # pycodestyle errors
+    "F",     # pyflakes
+    "I",     # isort
+    "N",     # pep8-naming
+    "W",     # pycodestyle warnings
+    "B",     # flake8-bugbear
+    "C90",   # mccabe complexity
+    "UP",    # pyupgrade
+]
+ignore = ["E203"]
+exclude = [
+    ".git",
+    "__pycache__",
+    "build",
+    "dist",
+    ".venv",
+    "venv",
+    ".mypy_cache",
+    ".pytest_cache",
+    "notebooks"
+]
+
+[tool.ruff.per-file-ignores]
+"__init__.py" = ["F401"]
+"tests/*" = ["S101"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+no_implicit_optional = true
+strict_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+check_untyped_defs = true
+exclude = [
+    "notebooks/",
+    "data/",
+    ".venv/",
+    "build/",
+    "dist/"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+addopts = "-ra -q --strict-markers"
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "integration: marks tests as integration tests",
+    "unit: marks tests as unit tests"
+]
+
+[tool.coverage.run]
+source = ["src/tweet_classifier"]
+omit = [
+    "*/tests/*",
+    "*/__init__.py",
+    "*/api/*"
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "pass"
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.1",
+    "pytest-cov>=6.2.1",
+]

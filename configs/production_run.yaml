@@ -1,0 +1,107 @@
+# Production Training Configuration
+# Optimized for achieving >85% weighted F1 score on 5-class tweet sentiment
+#
+# Usage:
+#   python scripts/train.py --config configs/production_run.yaml
+#
+# Expected Results:
+#   - Training time: ~45-60 minutes on GPU
+#   - Target metric: >85% weighted F1 score
+#   - Memory: ~6-8GB GPU
+
+# Data configuration
+data:
+  raw_data_path: "../data/raw/corona_tweets.csv"
+  processed_data_path: "../data/processed/processed_tweets.csv"
+  splits_dir: "../data/splits"
+  
+  # Optimal split ratios for 44K samples
+  train_split: 0.7      # ~31,500 samples
+  val_split: 0.15       # ~6,700 samples  
+  test_split: 0.15      # ~6,700 samples
+  
+  random_seed: 42
+  text_column: "OriginalTweet"
+  label_column: "Sentiment"
+  
+  # Standard sequence length for tweets
+  max_length: 128
+  
+  # Batch size for data loading
+  batch_size: 16
+
+# Model configuration - DistilBERT optimized
+model:
+  model_name: "distilbert-base-uncased"
+  num_labels: 5
+  cache_dir: "../models/cache"
+  max_length: 128
+  model_save_path: "../models/production_model"
+  tokenizer_save_path: "../models/production_tokenizer"
+  ignore_mismatched_sizes: true
+  dropout_rate: 0.1
+
+# Training configuration - Production optimized
+training:
+  # 5 epochs for full convergence (target >85% F1)
+  num_epochs: 5
+  
+  # Optimized learning rate for DistilBERT
+  learning_rate: 0.00003  # 3e-5
+  
+  # Weight decay for regularization
+  weight_decay: 0.01
+  
+  # Warmup steps (~10% of total steps)
+  warmup_steps: 300
+  
+  # Logging frequency
+  logging_steps: 50
+  
+  # Evaluation every 200 steps
+  eval_steps: 200
+  
+  # Save checkpoints every 500 steps
+  save_steps: 500
+  
+  # Keep best 3 checkpoints
+  save_total_limit: 3
+  
+  # Load best model at end
+  load_best_model_at_end: true
+  
+  # Optimize for weighted F1 score
+  metric_for_best_model: "eval_f1_weighted"
+  greater_is_better: true
+  
+  # Batch sizes optimized for DistilBERT
+  per_device_train_batch_size: 32
+  per_device_eval_batch_size: 64
+  
+  # No gradient accumulation needed
+  gradient_accumulation_steps: 1
+  
+  # Mixed precision for speed
+  fp16: true
+  
+  # Data loading workers
+  dataloader_num_workers: 4
+  
+  # Keep all columns
+  remove_unused_columns: false
+  
+  # WandB tracking (uses env vars from .env)
+  wandb_project: "tweet-classifier-production"
+  wandb_run_name: "production-run-v1"
+  wandb_log_model: "end"
+  report_to: ["wandb"]
+  
+  # Early stopping with patience
+  early_stopping_patience: 5
+  early_stopping_threshold: 0.0005
+
+# Performance Targets:
+# - Weighted F1 Score: >85% on test set
+# - Per-class F1: >80% for all 5 sentiment classes
+# - Training time: 45-60 minutes on RTX/Tesla GPU
+# - Memory usage: 6-8GB GPU RAM

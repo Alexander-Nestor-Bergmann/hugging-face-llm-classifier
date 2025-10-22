@@ -1,0 +1,119 @@
+# Fast Development Run Configuration
+#
+# ⚠️ WARNING: This configuration is for development and testing only!
+# It uses minimal settings for quick iteration and debugging.
+# DO NOT use for actual training or performance evaluation.
+#
+# Purpose:
+# - Quick validation of code changes
+# - Testing data pipeline
+# - Debugging training loop
+# - CI/CD pipeline testing
+#
+# Usage:
+#   python scripts/train.py --config configs/fast_dev_run.yaml
+#   python scripts/train.py --config configs/fast_dev_run.yaml --dry-run
+
+# Minimal data configuration for fast loading
+data:
+  raw_data_path: "../data/raw/corona_tweets.csv"
+  processed_data_path: "../data/processed/processed_tweets.csv"
+  splits_dir: "../data/test_splits"  # Different directory to avoid overwriting
+  
+  # Use smaller splits for faster processing
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  
+  random_seed: 42
+  text_column: "OriginalTweet"
+  label_column: "Sentiment"
+  
+  # Shorter sequences for faster processing
+  max_length: 64
+  
+  # Tiny batch size for minimal memory usage
+  batch_size: 4
+
+# Model configuration - minimal settings
+model:
+  model_name: "distilbert-base-uncased"
+  num_labels: 5
+  cache_dir: "../models/test_cache"
+  max_length: 64
+  model_save_path: "../models/test_model"
+  tokenizer_save_path: "../models/test_tokenizer"
+  ignore_mismatched_sizes: true
+  dropout_rate: 0.1
+
+# Training configuration - minimal for quick runs
+training:
+  # Only 1 epoch for quick testing
+  num_epochs: 1
+  
+  # Standard learning rate (no tuning needed for dev)
+  learning_rate: 0.00002  # 2e-5
+  
+  # Minimal regularization
+  weight_decay: 0.01
+  
+  # Minimal warmup
+  warmup_steps: 10
+  
+  # Frequent logging to see progress
+  logging_steps: 2
+  
+  # Frequent evaluation for testing
+  eval_steps: 10
+  
+  # Save frequently for testing
+  save_steps: 20
+  
+  # Only keep 1 checkpoint
+  save_total_limit: 1
+  
+  # Still load best model for testing logic
+  load_best_model_at_end: true
+  
+  # Use same metric for consistency
+  metric_for_best_model: "eval_f1_weighted"
+  greater_is_better: true
+  
+  # Tiny batch sizes for minimal memory
+  per_device_train_batch_size: 4
+  per_device_eval_batch_size: 8
+  
+  # No gradient accumulation
+  gradient_accumulation_steps: 1
+  
+  # Disable FP16 for CPU compatibility
+  fp16: false
+  
+  # Single worker for simplicity
+  dataloader_num_workers: 1
+  
+  # Keep columns for testing
+  remove_unused_columns: false
+  
+  # WandB for experiment tracking (will use env vars if set)
+  wandb_project: "tweet-classifier-dev"
+  wandb_run_name: "fast-dev-run"
+  wandb_log_model: "false"
+
+  # Enable WandB reporting
+  report_to: ["wandb"]
+  
+  # No early stopping for dev runs
+  early_stopping_patience: 999
+  early_stopping_threshold: 0.001
+
+# Development Notes:
+# - Training time: ~2-5 minutes
+# - Memory usage: <2GB
+# - This will NOT produce a usable model
+# - Only for testing code changes
+# - Performance metrics will be meaningless
+#
+# After testing with this config:
+# 1. Run with base_config.yaml for real training
+# 2. Delete test artifacts in models/test_* directories

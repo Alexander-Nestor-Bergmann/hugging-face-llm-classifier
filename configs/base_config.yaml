@@ -1,0 +1,154 @@
+# Base Configuration for Tweet Sentiment Classifier
+# 
+# This configuration file provides conservative default settings for the 5-class
+# tweet sentiment classification model. It is designed for safe initial experiments
+# with reasonable memory usage and training time.
+#
+# Usage:
+#   python scripts/train.py --config configs/base_config.yaml
+#   python scripts/train.py --config configs/base_config.yaml --output-dir models/experiment_1
+#   python scripts/train.py --config configs/base_config.yaml --dry-run
+#
+# The configuration is organized into three main sections matching the dataclasses
+# in src/tweet_classifier/config.py
+
+# Data configuration - controls data loading, preprocessing, and splitting
+data:
+  # Path to raw tweet data CSV file (relative to config directory)
+  raw_data_path: "../data/raw/corona_tweets.csv"
+  
+  # Path where preprocessed data will be saved
+  processed_data_path: "../data/processed/processed_tweets.csv"
+  
+  # Directory for storing train/validation/test splits
+  splits_dir: "../data/splits"
+  
+  # Data split ratios (must sum to 1.0)
+  train_split: 0.7     # 70% for training
+  val_split: 0.15      # 15% for validation
+  test_split: 0.15     # 15% for testing
+  
+  # Random seed for reproducible data splits
+  random_seed: 42
+  
+  # Column names in the CSV file
+  text_column: "OriginalTweet"  # Column containing tweet text
+  label_column: "Sentiment"     # Column containing sentiment labels
+  
+  # Maximum sequence length for tokenization (truncates longer tweets)
+  max_length: 128
+  
+  # Batch size for data loading (adjust based on available memory)
+  batch_size: 16
+
+# Model configuration - controls model architecture and setup
+model:
+  # HuggingFace model identifier
+  # Using DistilBERT for efficient training with good performance
+  model_name: "distilbert-base-uncased"
+  
+  # Number of classification labels (5 sentiment classes)
+  # Extremely Negative, Negative, Neutral, Positive, Extremely Positive
+  num_labels: 5
+  
+  # Directory for caching downloaded models from HuggingFace
+  cache_dir: "../models/cache"
+  
+  # Maximum sequence length for model input (should match data.max_length)
+  max_length: 128
+  
+  # Path where the best trained model will be saved
+  model_save_path: "../models/best_model"
+  
+  # Path where the tokenizer will be saved
+  tokenizer_save_path: "../models/tokenizer"
+  
+  # Ignore size mismatches when loading pretrained model
+  # Required when adding classification head for 5 classes
+  ignore_mismatched_sizes: true
+  
+  # Dropout rate for regularization (helps prevent overfitting)
+  dropout_rate: 0.1
+
+# Training configuration - controls training process and hyperparameters
+training:
+  # Number of training epochs
+  # Start with 3 for initial experiments, increase if underfitting
+  num_epochs: 3
+  
+  # Learning rate for optimizer
+  # 2e-5 is a good default for BERT-based models
+  learning_rate: 0.00002  # 2e-5
+  
+  # Weight decay for regularization (L2 penalty)
+  weight_decay: 0.01
+  
+  # Number of warmup steps for learning rate scheduler
+  # Gradually increases learning rate from 0 to target value
+  warmup_steps: 500
+  
+  # Frequency of logging training metrics (in steps)
+  logging_steps: 10
+  
+  # Frequency of evaluation during training (in steps)
+  eval_steps: 100
+  
+  # Frequency of model checkpointing (in steps)
+  save_steps: 500
+  
+  # Maximum number of checkpoints to keep (saves disk space)
+  save_total_limit: 2
+  
+  # Whether to load the best model at the end of training
+  load_best_model_at_end: true
+  
+  # Metric to use for selecting the best model
+  # Using weighted F1 score for balanced performance across 5 classes
+  metric_for_best_model: "eval_f1_weighted"
+  
+  # Whether higher values of the metric are better
+  greater_is_better: true
+  
+  # Batch size per device for training
+  # Adjust based on GPU memory (reduce if OOM errors)
+  per_device_train_batch_size: 16
+  
+  # Batch size per device for evaluation (can be larger than training)
+  per_device_eval_batch_size: 32
+  
+  # Number of gradient accumulation steps
+  # Increase to simulate larger batch sizes without more memory
+  gradient_accumulation_steps: 1
+  
+  # Whether to use mixed precision training (FP16)
+  # Speeds up training and reduces memory usage on compatible GPUs
+  fp16: true
+  
+  # Number of workers for data loading (parallel processing)
+  dataloader_num_workers: 4
+  
+  # Whether to remove unused columns from dataset
+  remove_unused_columns: false
+  
+  # Weights & Biases configuration for experiment tracking
+  wandb_project: "tweet-classifier"
+  wandb_run_name: null  # Will be auto-generated if not specified
+  wandb_log_model: "end"  # Log model at the end of training
+  
+  # Services to report metrics to
+  report_to: ["wandb"]  # Use ["none"] to disable all reporting
+  
+  # Early stopping configuration
+  # Stop training if metric doesn't improve for this many evaluations
+  early_stopping_patience: 3
+  
+  # Minimum change in metric to qualify as improvement
+  early_stopping_threshold: 0.001
+
+# Notes:
+# - Memory requirements: ~4GB GPU memory with these settings
+# - Training time: ~30-45 minutes on a single GPU
+# - For faster experimentation, reduce num_epochs to 1
+# - For better performance, increase num_epochs to 5-10
+# - If running out of memory, reduce per_device_train_batch_size
+# - For CPU training, set fp16: false

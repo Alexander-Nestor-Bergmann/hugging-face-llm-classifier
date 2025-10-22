@@ -1,0 +1,163 @@
+# DistilBERT-Optimized Configuration for Tweet Sentiment Classifier
+#
+# This configuration file provides optimized settings specifically tuned for
+# DistilBERT architecture on the 5-class tweet sentiment classification task.
+# These settings aim for better performance with reasonable training time.
+#
+# Usage:
+#   python scripts/train.py --config configs/distilbert_config.yaml
+#   python scripts/train.py --config configs/distilbert_config.yaml --wandb-run-name "distilbert-optimized"
+#   python scripts/evaluate.py --model-path models/best_model
+#
+# Optimizations:
+# - Higher batch size for better gradient estimates
+# - Fine-tuned learning rate for DistilBERT
+# - More epochs for better convergence
+# - Adjusted warmup for stable training
+
+# Data configuration - optimized for DistilBERT processing
+data:
+  # Path to raw tweet data CSV file
+  raw_data_path: "../data/raw/corona_tweets.csv"
+  
+  # Path where preprocessed data will be saved
+  processed_data_path: "../data/processed/processed_tweets.csv"
+  
+  # Directory for storing train/validation/test splits
+  splits_dir: "../data/splits"
+  
+  # Data split ratios optimized for sufficient validation
+  train_split: 0.7     # 70% for training
+  val_split: 0.15      # 15% for validation
+  test_split: 0.15     # 15% for testing
+  
+  # Random seed for reproducibility
+  random_seed: 42
+  
+  # Column names in the CSV
+  text_column: "OriginalTweet"
+  label_column: "Sentiment"
+  
+  # Maximum sequence length (DistilBERT handles up to 512 tokens)
+  # 128 is sufficient for tweets and saves memory/compute
+  max_length: 128
+  
+  # Larger batch size for DistilBERT (efficient model)
+  # Adjust if GPU memory is limited
+  batch_size: 32
+
+# Model configuration - DistilBERT specific settings
+model:
+  # DistilBERT: 40% smaller and 60% faster than BERT with 97% performance
+  model_name: "distilbert-base-uncased"
+  
+  # 5 sentiment classes for classification
+  # [Extremely Negative, Negative, Neutral, Positive, Extremely Positive]
+  num_labels: 5
+  
+  # Model caching directory
+  cache_dir: "../models/cache"
+  
+  # Sequence length matching data configuration
+  max_length: 128
+  
+  # Paths for saving trained model and tokenizer
+  model_save_path: "../models/best_model"
+  tokenizer_save_path: "../models/tokenizer"
+  
+  # Required for adding 5-class classification head
+  ignore_mismatched_sizes: true
+  
+  # Slightly lower dropout for DistilBERT (already distilled)
+  # Helps preserve learned representations
+  dropout_rate: 0.1
+
+# Training configuration - optimized for DistilBERT performance
+training:
+  # More epochs for better convergence
+  # DistilBERT often benefits from longer training
+  num_epochs: 5
+  
+  # Optimized learning rate for DistilBERT
+  # Slightly higher than BERT due to model size
+  learning_rate: 0.00003  # 3e-5
+  
+  # Standard weight decay for transformers
+  weight_decay: 0.01
+  
+  # Adjusted warmup for 5 epochs of training
+  # ~10% of total training steps
+  warmup_steps: 300
+  
+  # More frequent logging for better monitoring
+  logging_steps: 20
+  
+  # Evaluation every 150 steps for better tracking
+  eval_steps: 150
+  
+  # Save checkpoints every 500 steps
+  save_steps: 500
+  
+  # Keep more checkpoints for analysis
+  save_total_limit: 3
+  
+  # Load best model based on validation performance
+  load_best_model_at_end: true
+  
+  # Use weighted F1 for 5-class classification
+  # Accounts for potential class imbalance
+  metric_for_best_model: "eval_f1_weighted"
+  
+  # Higher F1 score is better
+  greater_is_better: true
+  
+  # Larger batch sizes for DistilBERT efficiency
+  # DistilBERT uses less memory than BERT
+  per_device_train_batch_size: 32
+  
+  # Even larger batch for evaluation (no gradients)
+  per_device_eval_batch_size: 64
+  
+  # No gradient accumulation needed with larger batch
+  gradient_accumulation_steps: 1
+  
+  # Mixed precision for faster training
+  # DistilBERT works well with FP16
+  fp16: true
+  
+  # Optimal number of data loading workers
+  dataloader_num_workers: 4
+  
+  # Keep all columns for flexibility
+  remove_unused_columns: false
+  
+  # Weights & Biases configuration
+  wandb_project: "tweet-classifier"
+  wandb_run_name: "distilbert-optimized"
+  wandb_log_model: "end"
+  
+  # Enable WandB tracking for monitoring
+  report_to: ["wandb"]
+  
+  # Early stopping with more patience for convergence
+  early_stopping_patience: 4
+  
+  # Smaller threshold for detecting improvements
+  early_stopping_threshold: 0.0005
+
+# Performance Notes:
+# - Expected training time: ~45-60 minutes on a single GPU
+# - Memory usage: ~6-8GB GPU memory with these settings
+# - Expected performance: >85% weighted F1 score on test set
+# - DistilBERT advantages:
+#   * 40% smaller than BERT-base
+#   * 60% faster inference
+#   * Maintains 97% of BERT's performance
+#   * Lower memory requirements
+#
+# Tuning suggestions:
+# - If overfitting: increase dropout_rate to 0.2-0.3
+# - If underfitting: increase num_epochs to 7-10
+# - If OOM errors: reduce batch sizes by half
+# - For faster training: reduce num_epochs to 3
+# - For best performance: try learning rates in [2e-5, 3e-5, 5e-5]
